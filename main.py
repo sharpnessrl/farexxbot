@@ -8,7 +8,7 @@ from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
 
 # --- НАСТРОЙКИ ---
-BOT_TOKEN = "ТВОЙ_ТОКЕН_ОТ_BOTFATHER"
+BOT_TOKEN = "9193620070:AAFKQuS6KpM1CqlTi3WNMa-lAZ9CB-78OyE"
 CHANNEL_ID = "@kensaknfan" # Твой канал
 
 # --- ИНИЦИАЛИЗАЦИЯ FIREBASE ---
