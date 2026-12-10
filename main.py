@@ -1,21 +1,26 @@
 import asyncio
 import random
-import string
 import os
+import json
 import firebase_admin
 from firebase_admin import credentials, firestore
 from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
-from aiogram.enums import ChatMemberStatus
 
 # --- НАСТРОЙКИ ---
 BOT_TOKEN = "ТВОЙ_ТОКЕН_ОТ_BOTFATHER"
 CHANNEL_ID = "@kensaknfan" # Твой канал
 
 # --- ИНИЦИАЛИЗАЦИЯ FIREBASE ---
-# Мы будем брать ключ из переменной окружения Render (об этом ниже)
+# Берем JSON-ключ из переменных окружения Render
 cred_json = os.getenv("FIREBASE_CREDENTIALS")
-cred = credentials.Certificate(eval(cred_json)) # eval превращает строку в словарь
+# Если Render передал строку, превращаем её в словарь
+if isinstance(cred_json, str):
+    cred_dict = json.loads(cred_json)
+else:
+    cred_dict = cred_json
+
+cred = credentials.Certificate(cred_dict)
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 
@@ -23,16 +28,16 @@ db = firestore.client()
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
 
-# Генератор ключа
+# Генератор ключа (8 символов, без похожих букв)
 def generate_key():
     chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     return ''.join(random.choice(chars) for _ in range(8))
 
-# Проверка подписки
+# Проверка подписки (обновленная под новые версии aiogram)
 async def is_subscribed(user_id: int) -> bool:
     try:
         member = await bot.get_chat_member(chat_id=CHANNEL_ID, user_id=user_id)
-        if member.status in [ChatMemberStatus.MEMBER, ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.CREATOR]:
+        if member.status in ["member", "administrator", "creator"]:
             return True
         return False
     except Exception as e:
@@ -49,7 +54,7 @@ async def cmd_start(message: types.Message):
         # Генерируем ключ
         new_key = generate_key()
         
-        # Записываем в Firebase
+        # Записываем в Firebase (поле createdAt нужно для проверки 24 часов)
         db.collection("keys").document(new_key).set({
             "status": "active",
             "createdAt": firestore.SERVER_TIMESTAMP
@@ -58,7 +63,7 @@ async def cmd_start(message: types.Message):
         await message.answer(
             f"✅ Ты подписан на канал!\n\n"
             f"Твой ключ на 24 часа:\n`{new_key}`\n\n"
-            f"Скопируй его и введи в скрипте.",
+            f"Скопируй его и введи в скрипте в Roblox.",
             parse_mode="Markdown"
         )
     else:
@@ -71,7 +76,7 @@ async def cmd_start(message: types.Message):
 
 # Запуск бота
 async def main():
-    print("Бот запущен...")
+    print("Бот запущен и готов к работе...")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
